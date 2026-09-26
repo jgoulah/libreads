@@ -32,22 +32,71 @@ Goodreads' public RSS feed, so **your profile has to be public**
 `libbyapp.com/library/livebrary`, the key is `livebrary`. List as many as you
 have cards for; each book is checked against all of them.
 
-## Use
+## Running it
+
+**1. Unit tests** — instant, no network. Good first check that the install works:
 
 ```sh
-.venv/bin/libreads sync            # pull the shelf + check availability
-.venv/bin/libreads serve           # web UI on http://127.0.0.1:8000
-.venv/bin/libreads serve --sync    # sync first, then serve
+.venv/bin/python tests/test_matching.py
 ```
 
-The web UI filters by **Available now / Waitlist / Not carried**, by format
-(eBook vs audiobook), and by library, with a text search and sortable columns
-for wait time, rating, and date added. Every result links straight to the title
-in Libby, and to the book on Goodreads.
+Expect `all 17 match cases + normalizers pass`.
 
-A sync of an 860-book shelf against two library systems takes roughly five
-minutes. Results are cached in `libreads.db`, so `serve` starts instantly and
-you only re-sync when you want fresh numbers.
+**2. Sync** — pulls your shelf and checks every book against every library:
+
+```sh
+.venv/bin/libreads sync
+```
+
+It prints `Checking libraries: N/M` as it goes and ends with a summary line.
+Budget a few minutes: an 860-book shelf against two library systems takes
+roughly five.
+
+**3. Serve** — the web UI on <http://127.0.0.1:8000>:
+
+```sh
+.venv/bin/libreads serve
+.venv/bin/libreads serve --sync    # sync first, then serve
+.venv/bin/libreads serve --port 9000 --host 0.0.0.0
+```
+
+Results are cached in `libreads.db`, so `serve` starts instantly and you
+re-sync only when you want fresh numbers. You can also re-sync from the UI with
+the **Sync** button, which streams progress in place.
+
+Point `-c` at an alternate config to run more than one shelf or profile:
+
+```sh
+.venv/bin/libreads -c other.toml sync
+```
+
+## Using the web UI
+
+**Available now** is the filter that matters — the books you already want that
+you can borrow this minute. Stack it with the format dropdown (eBook vs
+audiobook) and the library dropdown to narrow further, and use the search box
+to filter by title or author.
+
+Click any column header to sort. **Wait** sorted ascending is the useful one for
+finding books about to come free. Every library name in the *Where* column links
+straight into Libby; titles link back to Goodreads.
+
+## Checking the matches
+
+The matcher is heuristic, so spot-check a few books you know your library
+carries against Libby itself the first time you run it.
+
+Watch for the **`≈`** marker next to a library name — that flags a match scoring
+below 0.85, where confidence is lower. Hover it to see which OverDrive title it
+actually matched against.
+
+If you see wrong matches, raise `match_threshold` in `config.toml` (default
+`0.72`; try `0.80`). If books you know are available show as *Not carried*,
+lower it.
+
+If you use a **consortium** (Mid-Hudson, Livebrary and similar), availability can
+depend on which member library issued your card, so its numbers may not match
+what you see when signed in.
 
 ## How it works
 
@@ -79,8 +128,9 @@ you only re-sync when you want fresh numbers.
 .venv/bin/python tests/test_matching.py     # or: .venv/bin/python -m pytest
 ```
 
-The matcher has regression cases for each failure class above, including ones
-found by auditing live sync output.
+`tests/test_matching.py` carries a regression case for each failure class
+above, including ones found by auditing live sync output against a real shelf.
+Add a case there whenever you hit a bad match.
 
 ## Notes
 
