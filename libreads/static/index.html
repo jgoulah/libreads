@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>libreads</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --card: #fff; --ink: #1c1b19; --muted: #6b6862;
+    --line: #e2dfd8; --accent: #2f6f4e; --accent-soft: #e6f2ea;
+    --warn: #8a5a1b; --warn-soft: #f7ecda; --dead: #8c8a85; --dead-soft: #eeece7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181715; --card: #211f1d; --ink: #eceae5; --muted: #9c9890;
+      --line: #35322e; --accent: #6bbd90; --accent-soft: #1e3329;
+      --warn: #d7a45f; --warn-soft: #34291a; --dead: #7d7a74; --dead-soft: #2a2825;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    padding: 22px 28px 0; max-width: 1180px; margin: 0 auto;
+  }
+  h1 { margin: 0; font-size: 21px; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 28px 60px; }
+
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 18px 0; padding: 12px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  input[type=search], select {
+    font: inherit; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 7px; background: var(--bg); color: var(--ink);
+  }
+  input[type=search] { flex: 1 1 220px; min-width: 180px; }
+  button {
+    font: inherit; padding: 7px 14px; border: 1px solid var(--line);
+    border-radius: 7px; background: var(--accent); color: #fff;
+    border-color: transparent; cursor: pointer;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button {
+    background: var(--bg); color: var(--muted); border: 0; border-radius: 0;
+    padding: 7px 12px; font-size: 13px;
+  }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    text-align: left; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--muted); font-weight: 600;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    cursor: pointer; white-space: nowrap; user-select: none;
+  }
+  thead th.num { text-align: right; }
+  tbody td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:hover { background: var(--card); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .book { display: flex; gap: 11px; align-items: flex-start; }
+  .book img {
+    width: 40px; height: 60px; object-fit: cover; border-radius: 3px;
+    background: var(--dead-soft); flex: none;
+  }
+  .t { font-weight: 600; }
+  .t a { color: inherit; text-decoration: none; }
+  .t a:hover { text-decoration: underline; }
+  .a { color: var(--muted); font-size: 13px; }
+
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .available { background: var(--accent-soft); color: var(--accent); }
+  .wait { background: var(--warn-soft); color: var(--warn); }
+  .not_found { background: var(--dead-soft); color: var(--dead); }
+
+  .copies { display: flex; flex-direction: column; gap: 3px; }
+  .copy { font-size: 12.5px; color: var(--muted); }
+  .copy a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .copy a:hover { text-decoration: underline; }
+  .low { color: var(--muted); font-size: 11px; }
+  .empty, .msg { padding: 40px; text-align: center; color: var(--muted); }
+  .err { color: #c0392b; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>libreads <span>— your want-to-read shelf, by what you can borrow today</span></h1>
+  <div class="sub" id="meta">Loading…</div>
+</header>
+
+<main>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Filter by title or author…" autocomplete="off">
+    <div class="seg" id="status">
+      <button data-v="all" aria-pressed="true">All</button>
+      <button data-v="available" aria-pressed="false">Available now</button>
+      <button data-v="wait" aria-pressed="false">Waitlist</button>
+      <button data-v="not_found" aria-pressed="false">Not carried</button>
+    </div>
+    <select id="media">
+      <option value="all">Any format</option>
+      <option value="ebook">eBook</option>
+      <option value="audiobook">Audiobook</option>
+    </select>
+    <select id="library"><option value="all">All libraries</option></select>
+    <button id="sync">Sync</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="title">Book</th>
+          <th data-sort="best_status">Status</th>
+          <th>Where</th>
+          <th class="num" data-sort="min_wait_days">Wait</th>
+          <th class="num" data-sort="average_rating">Rating</th>
+          <th class="num" data-sort="date_added">Added</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="empty" hidden>Nothing matches these filters.</div>
+</main>
+
+<script>
+const STATUS_RANK = { available: 0, wait: 1, not_found: 2 };
+const LABEL = { available: "Available now", wait: "Waitlist", not_found: "Not carried" };
+const FMT = { ebook: "eBook", audiobook: "Audiobook" };
+
+let books = [], libraries = [], lastSync = null;
+let sort = { key: "best_status", dir: 1 };
+const filters = { q: "", status: "all", media: "all", library: "all" };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function load() {
+  const r = await fetch("/api/books");
+  const data = await r.json();
+  books = data.books; libraries = data.libraries; lastSync = data.last_sync;
+
+  const sel = $("library");
+  sel.innerHTML = '<option value="all">All libraries</option>' +
+    libraries.map((l) => `<option value="${esc(l.key)}">${esc(l.name)}</option>`).join("");
+
+  const when = lastSync ? new Date(lastSync).toLocaleString() : "never";
+  $("meta").textContent = books.length
+    ? `${books.length} books on your shelf · last synced ${when}`
+    : "No data yet — hit Sync to pull your shelf and check availability.";
+  render();
+}
+
+// A book's copies, narrowed to the format/library the user is filtering on.
+function visibleCopies(b) {
+  return (b.copies || []).filter((c) =>
+    (filters.media === "all" || c.media_type === filters.media) &&
+    (filters.library === "all" || c.library_key === filters.library));
+}
+
+function statusOf(b, copies) {
+  if (copies.some((c) => c.status === "available")) return "available";
+  if (copies.some((c) => c.status === "wait")) return "wait";
+  return "not_found";
+}
+
+function waitOf(copies) {
+  const w = copies.filter((c) => c.status === "wait" && c.estimated_wait_days != null)
+                  .map((c) => c.estimated_wait_days);
+  return w.length ? Math.min(...w) : null;
+}
+
+function current() {
+  const q = filters.q.toLowerCase();
+  return books.map((b) => {
+    const copies = visibleCopies(b);
+    return { ...b, _copies: copies, _status: statusOf(b, copies), _wait: waitOf(copies) };
+  }).filter((b) => {
+    if (filters.status !== "all" && b._status !== filters.status) return false;
+    // Narrowing by format or library only makes sense against books we found.
+    if (b._status === "not_found" && (filters.media !== "all" || filters.library !== "all")
+        && filters.status !== "not_found" && filters.status !== "all") return false;
+    if (!q) return true;
+    return (b.title + " " + b.author).toLowerCase().includes(q);
+  });
+}
+
+function sortKey(b) {
+  switch (sort.key) {
+    case "best_status": return STATUS_RANK[b._status];
+    case "min_wait_days": return b._wait == null ? Infinity : b._wait;
+    case "average_rating": return b.average_rating == null ? -1 : b.average_rating;
+    case "date_added": return b.date_added ? Date.parse(b.date_added) || 0 : 0;
+    default: return (b.title || "").toLowerCase();
+  }
+}
+
+function render() {
+  const rows = current();
+  rows.sort((x, y) => {
+    const a = sortKey(x), b = sortKey(y);
+    if (a < b) return -sort.dir;
+    if (a > b) return sort.dir;
+    return (x.title || "").localeCompare(y.title || "");
+  });
+
+  $("count").textContent = `${rows.length} of ${books.length} shown`;
+  $("empty").hidden = rows.length > 0;
+
+  $("rows").innerHTML = rows.map((b) => {
+    const copies = b._copies.map((c) => {
+      const what = FMT[c.media_type] || c.media_type;
+      const detail = c.available_copies > 0
+        ? `${c.available_copies} of ${c.owned_copies} in`
+        : c.owned_copies > 0
+          ? `${c.holds_count} holds on ${c.owned_copies}`
+          : "not owned";
+      const weak = c.match_score < 0.85
+        ? `<span class="low" title="Matched &ldquo;${esc(c.matched_title)}&rdquo; by ${esc(c.matched_author)}">≈</span>`
+        : "";
+      return `<div class="copy"><a href="${esc(c.libby_url)}" target="_blank" rel="noopener">${esc(c.library_name)}</a>
+              · ${what} · ${detail} ${weak}</div>`;
+    }).join("");
+
+    return `<tr>
+      <td><div class="book">
+        ${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : `<img alt="">`}
+        <div><div class="t"><a href="${esc(b.link)}" target="_blank" rel="noopener">${esc(b.title)}</a></div>
+        <div class="a">${esc(b.author)}</div></div>
+      </div></td>
+      <td><span class="pill ${b._status}">${LABEL[b._status]}</span></td>
+      <td><div class="copies">${copies || '<span class="copy">—</span>'}</div></td>
+      <td class="num">${b._wait != null ? b._wait + "d" : "—"}</td>
+      <td class="num">${b.average_rating ? b.average_rating.toFixed(2) : "—"}</td>
+      <td class="num">${b.date_added ? new Date(b.date_added).toLocaleDateString() : "—"}</td>
+    </tr>`;
+  }).join("");
+}
+
+$("q").addEventListener("input", (e) => { filters.q = e.target.value; render(); });
+$("media").addEventListener("change", (e) => { filters.media = e.target.value; render(); });
+$("library").addEventListener("change", (e) => { filters.library = e.target.value; render(); });
+
+$("status").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  filters.status = btn.dataset.v;
+  [...e.currentTarget.children].forEach((b) =>
+    b.setAttribute("aria-pressed", String(b === btn)));
+  render();
+});
+
+document.querySelectorAll("th[data-sort]").forEach((th) => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    sort = { key, dir: sort.key === key ? -sort.dir : (key === "title" ? 1 : 1) };
+    render();
+  });
+});
+
+$("sync").addEventListener("click", async () => {
+  const btn = $("sync");
+  btn.disabled = true;
+  const r = await fetch("/api/sync", { method: "POST" });
+  if (!r.ok) { btn.disabled = false; return; }
+
+  const poll = setInterval(async () => {
+    const s = await (await fetch("/api/status")).json();
+    if (s.stage === "shelf") $("meta").textContent = "Fetching your Goodreads shelf…";
+    else if (s.total) $("meta").textContent = `Checking libraries… ${s.done}/${s.total}`;
+
+    if (!s.running) {
+      clearInterval(poll);
+      btn.disabled = false;
+      if (s.error) {
+        $("meta").innerHTML = `<span class="err">Sync failed: ${esc(s.error)}</span>`;
+      } else {
+        await load();
+      }
+    }
+  }, 700);
+});
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Copy to config.toml and fill in.
+
+[goodreads]
+# Your numeric Goodreads user id. Find it in the URL of your profile page:
+#   https://www.goodreads.com/user/show/12345678-yourname  ->  12345678
+# Your profile/shelf must be public for the RSS feed to work.
+user_id = "12345678"
+shelf = "to-read"
+
+# One entry per library system. `key` is the subdomain you use on libbyapp.com
+# (e.g. https://libbyapp.com/library/livebrary -> "livebrary").
+# `name` is just a display label.
+[[libraries]]
+key = "livebrary"
+name = "Livebrary (Suffolk County)"
+
+# [[libraries]]
+# key = "nypl"
+# name = "New York Public Library"
+
+[sync]
+# Which OverDrive media types to look for.
+media_types = ["ebook", "audiobook"]
+# Max concurrent requests to OverDrive. Keep this modest.
+concurrency = 4
+# Minimum 0..1 score for a Goodreads book to be considered the same book as an
+# OverDrive search result. Raise it if you see false matches.
+match_threshold = 0.72
+# Only match editions in this language, so translations don't shadow the original.
+language = "en"

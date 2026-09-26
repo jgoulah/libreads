@@ -1,0 +1,20 @@
+[project]
+name = "libreads"
+version = "0.1.0"
+description = "Cross-reference your Goodreads want-to-read shelf against Libby/OverDrive library availability"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.scripts]
+libreads = "libreads.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["libreads"]
