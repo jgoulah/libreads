@@ -59,7 +59,10 @@ def connect(db_path: Path | str) -> sqlite3.Connection:
 
 
 def replace_shelf(conn: sqlite3.Connection, books: list[Book]) -> None:
-    """Make the books table exactly match the shelf, dropping removed entries."""
+    """Make the books table exactly match the shelf, dropping removed entries.
+
+    Details Goodreads no longer supplies are kept from earlier syncs, not blanked.
+    """
     if not books:
         return
     with conn:
@@ -69,10 +72,14 @@ def replace_shelf(conn: sqlite3.Connection, books: list[Book]) -> None:
                                average_rating, num_pages, year_published, date_added, shelves)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(goodreads_id) DO UPDATE SET
-                title=excluded.title, author=excluded.author, isbn=excluded.isbn,
-                cover_url=excluded.cover_url, link=excluded.link,
-                average_rating=excluded.average_rating, num_pages=excluded.num_pages,
-                year_published=excluded.year_published, date_added=excluded.date_added,
+                title=excluded.title, link=excluded.link,
+                author=COALESCE(NULLIF(excluded.author, ''), author),
+                isbn=COALESCE(NULLIF(excluded.isbn, ''), isbn),
+                cover_url=COALESCE(NULLIF(excluded.cover_url, ''), cover_url),
+                average_rating=COALESCE(excluded.average_rating, average_rating),
+                num_pages=COALESCE(excluded.num_pages, num_pages),
+                year_published=COALESCE(NULLIF(excluded.year_published, ''), year_published),
+                date_added=COALESCE(NULLIF(excluded.date_added, ''), date_added),
                 shelves=excluded.shelves
             """,
             [

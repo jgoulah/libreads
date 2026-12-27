@@ -3,7 +3,7 @@
 [goodreads]
 # Your numeric Goodreads user id. Find it in the URL of your profile page:
 #   https://www.goodreads.com/user/show/12345678-yourname  ->  12345678
-# Your profile/shelf must be public for the RSS feed to work.
+# Your profile/shelf must be public for the shelf widget to work.
 user_id = "12345678"
 shelf = "to-read"
 

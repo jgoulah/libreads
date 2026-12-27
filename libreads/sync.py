@@ -58,7 +58,9 @@ async def run_sync(cfg: Config, progress: ProgressFn = _noop) -> SyncReport:
             follow_redirects=True,
         ) as client:
             progress("shelf", 0, 0)
-            books = await goodreads.fetch_shelf(client, cfg.goodreads_user_id, cfg.shelf)
+            books = await goodreads.fetch_shelf(
+                client, cfg.goodreads_user_id, cfg.shelf, report.errors
+            )
             report.shelf_size = len(books)
             store.replace_shelf(conn, books)
 

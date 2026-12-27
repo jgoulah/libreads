@@ -4,7 +4,7 @@ Cross-references your Goodreads **want-to-read** shelf against your library's
 Libby/OverDrive catalog, so you can see which of the books you already want are
 borrowable right now — and which have a 1,000-day holds queue.
 
-It pulls your shelf from Goodreads' public RSS feed, checks each book against
+It pulls your shelf from Goodreads' public shelf widgets, checks each book against
 every library you have a card for, and reconciles the two with a fuzzy
 title/author matcher (the hard part — see [Matching](#how-it-works)). Results
 are cached in SQLite and served through a filterable web UI, with a CLI for
@@ -24,7 +24,7 @@ You need two things in `config.toml`:
 
 **Your Goodreads user id** — the number in your profile URL
 (`goodreads.com/user/show/`**`12345678`**`-name`). The shelf is read through
-Goodreads' public RSS feed, so **your profile has to be public**
+Goodreads' public shelf widgets, so **your profile has to be public**
 (Settings → Privacy). No API key exists anymore; Goodreads retired the API in
 2020 and issues no new keys.
 
@@ -100,9 +100,11 @@ what you see when signed in.
 
 ## How it works
 
-- **Goodreads**: the per-shelf RSS feed at `/review/list_rss/<id>?shelf=to-read`,
-  paginated 100 at a time. It carries title, author, ISBN, cover, average
-  rating, page count and date added.
+- **Goodreads**: the embeddable shelf widgets at `/review/grid_widget/<id>` and
+  `/review/custom_widget/<id>`, since the RSS feeds were shut off in October
+  2026. They carry title, author and cover, but not rating or date added, so
+  those columns are blank for books added since then. Shelves over 200 books are
+  pieced together from several sort orders, and a sync warns if some may be missing.
 - **OverDrive**: the undocumented `thunder.api.overdrive.com` endpoint that
   libbyapp.com itself calls. Catalog search and availability counts need no key
   or login — a card is only required to actually borrow — so this is read-only
